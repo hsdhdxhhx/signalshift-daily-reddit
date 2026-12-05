@@ -1,0 +1,24 @@
+{
+  "name": "signalshift-daily",
+  "version": "1.0.0",
+  "description": "Deterministic daily circuit-routing logic puzzle built for Reddit Devvit Web and standalone web play.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/puzzle.test.mjs"
+  },
+  "keywords": [
+    "reddit",
+    "devvit",
+    "daily-game",
+    "puzzle",
+    "circuit",
+    "hackathon"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}

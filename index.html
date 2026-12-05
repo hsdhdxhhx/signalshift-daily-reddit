@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SignalShift Daily — Circuit Routing Puzzle</title>
+    <meta
+      name="description"
+      content="Deterministic daily 6x6 neon circuit-routing puzzle for Reddit Devvit Web and standalone play."
+    />
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="top-bar">
+        <div class="brand">
+          <span class="brand-bolt" aria-hidden="true">⚡</span>
+          <div>
+            <h1>SignalShift <span class="accent">Daily</span></h1>
+            <p class="subtitle" id="seed-subtitle">Loading UTC circuit...</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="btn-sound" class="icon-btn" title="Toggle Sound (Muted)" aria-label="Toggle Sound">
+            🔇
+          </button>
+          <button id="btn-leaderboard" class="icon-btn" title="Daily Leaderboard" aria-label="Daily Leaderboard">
+            🏆
+          </button>
+          <button id="btn-help" class="icon-btn" title="How to Play" aria-label="How to Play">
+            ?
+          </button>
+        </div>
+      </header>
+
+      <nav class="mode-bar" aria-label="Game Mode">
+        <button id="tab-daily" class="mode-tab active" type="button">
+          Daily Challenge
+        </button>
+        <button id="tab-practice" class="mode-tab" type="button">
+          Practice Mode
+        </button>
+        <button id="btn-new-practice" class="new-practice-btn hidden" type="button">
+          ↻ New Circuit
+        </button>
+      </nav>
+
+      <section class="hud" aria-label="Game Statistics">
+        <div class="hud-card">
+          <span class="hud-label">Moves / Par</span>
+          <span class="hud-value"><strong id="stat-moves">0</strong> / <span id="stat-par">-</span></span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">Targets Lit</span>
+          <span class="hud-value"><strong id="stat-targets">0</strong> / <span id="stat-total-targets">3</span></span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">Time</span>
+          <span class="hud-value" id="stat-time">00:00</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">Streak</span>
+          <span class="hud-value">🔥 <strong id="stat-streak">0</strong></span>
+        </div>
+      </section>
+
+      <main class="board-stage">
+        <div id="daily-banner" class="status-banner hidden" role="status"></div>
+        <div
+          id="circuit-grid"
+          class="circuit-grid"
+          role="grid"
+          aria-label="6 by 6 neon circuit grid"
+        ></div>
+      </main>
+
+      <footer class="controls-bar">
+        <button id="btn-undo" class="ctrl-btn" type="button" disabled>
+          ↶ Undo
+        </button>
+        <button id="btn-reset" class="ctrl-btn" type="button">
+          ⟲ Reset
+        </button>
+        <button id="btn-hint" class="ctrl-btn ctrl-accent" type="button">
+          💡 Hint
+        </button>
+        <button id="btn-share-inline" class="ctrl-btn ctrl-success hidden" type="button">
+          📋 Share
+        </button>
+      </footer>
+
+      <p class="footer-note">
+        Tap/click tiles to rotate clockwise (right-click counter-clockwise).
+        <span id="runtime-badge" class="runtime-badge">Standalone Mode</span>
+      </p>
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="victory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+      <div class="modal-card">
+        <button class="modal-close" data-close="victory-modal" aria-label="Close">✕</button>
+        <div class="victory-stars" id="victory-stars">★★★</div>
+        <h2 id="victory-title">Circuit Energized!</h2>
+        <p class="victory-meta" id="victory-meta">Solved in 8/8 moves • 00:34 • Score 1280</p>
+
+        <pre id="share-preview" class="share-preview"></pre>
+
+        <div class="modal-actions">
+          <button id="btn-copy-share" class="primary-btn" type="button">
+            📋 Copy Reddit Share Grid
+          </button>
+          <button id="btn-next-practice" class="secondary-btn" type="button">
+            Play Practice Circuit
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaderboard Modal -->
+    <div id="leaderboard-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+      <div class="modal-card">
+        <button class="modal-close" data-close="leaderboard-modal" aria-label="Close">✕</button>
+        <h2 id="lb-title">🏆 Daily Leaderboard</h2>
+        <p class="modal-sub" id="lb-subtitle">Top circuit architects for today's UTC seed</p>
+        <ol id="leaderboard-list" class="leaderboard-list"></ol>
+      </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="modal-card">
+        <button class="modal-close" data-close="help-modal" aria-label="Close">✕</button>
+        <h2 id="help-title">How to Play SignalShift Daily</h2>
+        <ul class="help-list">
+          <li><strong>Goal:</strong> Route live power from the amber <strong>⚡ Source</strong> node to all <strong>🎯 Target</strong> nodes.</li>
+          <li><strong>Controls:</strong> Click or tap any unlocked relay tile to rotate it 90° clockwise (right-click for counter-clockwise).</li>
+          <li><strong>Par &amp; Stars:</strong> Beat or match <strong>Par Moves</strong> with 0 hints for a ★★★ rating and maximum leaderboard points.</li>
+          <li><strong>Global Daily Seed:</strong> Every player worldwide gets the exact same BFS-verified solvable 6×6 circuit each UTC day.</li>
+          <li><strong>Share on Reddit:</strong> Copy your spoiler-free emoji circuit grid and post it in the daily thread!</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
