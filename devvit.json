@@ -11,16 +11,21 @@
     }
   },
   "server": {
-    "dir": "src/devvit",
-    "entry": "main.ts"
+    "dir": "build/server",
+    "entry": "index.cjs"
+  },
+  "scripts": {
+    "build": "npm run build"
   },
   "permissions": {
     "redis": true,
     "reddit": {
-      "asUser": [
-        "SUBMIT_COMMENT"
-      ]
+      "enable": true,
+      "scope": "user"
     }
+  },
+  "triggers": {
+    "onAppInstall": "/internal/on-app-install"
   },
   "menu": {
     "items": [

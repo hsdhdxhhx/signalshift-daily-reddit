@@ -11,10 +11,9 @@
  *   POST /internal/menu/post-create       -> Moderator menu action to create daily post
  */
 
-// NOTE: In a Devvit CLI workspace (`npm i @devvit/web express`), these imports
-// resolve directly to Devvit's managed runtime. Kept dependency-light here so
-// the static Vite build (`npm run build`) remains zero-config for GitHub Pages.
+import express from 'express';
 import type { Request, Response } from 'express';
+import { context, createServer, getServerPort, reddit, redis } from '@devvit/web/server';
 
 interface RedisLike {
   hGet(key: string, field: string): Promise<string | undefined>;
@@ -22,15 +21,19 @@ interface RedisLike {
   zAdd(key: string, ...members: Array<{ member: string; score: number }>): Promise<number>;
   zRange(
     key: string,
-    start: number,
-    stop: number,
-    options?: { by?: 'rank' | 'score'; reverse?: boolean }
+    start: number | string,
+    stop: number | string,
+    options?: { by: 'rank' | 'score' | 'lex'; reverse?: boolean }
   ): Promise<Array<{ member: string; score: number }>>;
 }
 
 interface RedditLike {
   getCurrentUsername(): Promise<string | undefined>;
-  submitCustomPost(opts: { title: string; subredditName: string }): Promise<{ id: string }>;
+  submitCustomPost(opts: {
+    title: string;
+    subredditName: string;
+    textFallback?: { text: string };
+  }): Promise<{ id: string; permalink?: string }>;
 }
 
 interface DevvitContext {
@@ -184,14 +187,65 @@ export function registerSignalShiftRoutes(
 
   // 4. POST /internal/menu/post-create — Moderator menu creates today's puzzle post
   router.post('/internal/menu/post-create', async (_req: Request, res: Response) => {
-    const { reddit, subredditName } = getContext();
-    const today = new Date().toISOString().slice(0, 10);
-    const post = await reddit.submitCustomPost({
-      subredditName: subredditName || 'SignalShiftDaily',
-      title: `⚡ SignalShift Daily #${today} — Can you route the circuit within Par?`
-    });
-    res.json({
-      navigateTo: `https://reddit.com/r/${subredditName || 'SignalShiftDaily'}/comments/${post.id}`
-    });
+    try {
+      const { reddit: redditClient, subredditName } = getContext();
+      const targetSub = subredditName || 'SignalShiftDaily';
+      const today = new Date().toISOString().slice(0, 10);
+      const post = await redditClient.submitCustomPost({
+        subredditName: targetSub,
+        title: `⚡ SignalShift Daily #${today} — Can you route the circuit within Par?`,
+        textFallback: {
+          text: `Play SignalShift Daily #${today} — a deterministic 6x6 neon circuit-routing puzzle!`
+        }
+      });
+      const postPath = post.permalink
+        ? post.permalink
+        : `/r/${targetSub}/comments/${post.id.replace(/^t3_/, '')}`;
+      res.json({
+        navigateTo: `https://reddit.com${postPath}`
+      });
+    } catch (error) {
+      console.error('Error creating post from menu:', error);
+      res.status(400).json({ status: 'error', message: 'Failed to create SignalShift Daily post' });
+    }
+  });
+
+  // 5. POST /internal/on-app-install — Create initial puzzle post when installed on a subreddit
+  router.post('/internal/on-app-install', async (_req: Request, res: Response) => {
+    try {
+      const { reddit: redditClient, subredditName } = getContext();
+      if (subredditName) {
+        const today = new Date().toISOString().slice(0, 10);
+        await redditClient.submitCustomPost({
+          subredditName,
+          title: `⚡ SignalShift Daily #${today} — Can you route the circuit within Par?`,
+          textFallback: {
+            text: `Play SignalShift Daily #${today} — a deterministic 6x6 neon circuit-routing puzzle!`
+          }
+        });
+      }
+      res.json({ status: 'success' });
+    } catch (error) {
+      console.error('Error during on-app-install:', error);
+      res.json({ status: 'success' });
+    }
   });
 }
+
+const app = express();
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.text());
+
+const router = express.Router();
+registerSignalShiftRoutes(router, () => ({
+  redis,
+  reddit,
+  subredditName: context.subredditName
+}));
+app.use(router);
+
+const port = getServerPort();
+const server = createServer(app);
+server.on('error', (err) => console.error(`server error; ${err.stack}`));
+server.listen(port);
