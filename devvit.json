@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "signalshift-daily",
+  "name": "signalshift-daily-hs",
   "post": {
     "dir": "dist",
     "entrypoints": {
